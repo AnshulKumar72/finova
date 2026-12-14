@@ -15,7 +15,7 @@ import { Budget, EmailLog, Goal, Notification, Session, Transaction, User } from
 import type { BudgetShape, GoalShape, TransactionShape, UserDocument } from './models.js'
 import { deliverDueReports, isMailConfigured, requestPasswordReset, sendEmail, sendTransactionEmails } from './mail.js'
 
-const port = Number(process.env.API_PORT || 4000)
+const port = Number(process.env.API_PORT || process.env.PORT || 4000)
 const host = process.env.API_HOST || '127.0.0.1'
 const accessSecret = process.env.JWT_ACCESS_SECRET || (process.env.NODE_ENV === 'production' ? '' : crypto.randomBytes(32).toString('hex'))
 if (accessSecret.length < 32) throw new Error('JWT_ACCESS_SECRET must be set to at least 32 characters in production.')
