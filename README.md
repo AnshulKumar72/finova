@@ -1,21 +1,14 @@
 # Finova
 
-Finova is a full-stack personal finance app with:
-
-- React + Vite frontend
-- Express + MongoDB backend
-- JWT authentication with HTTP-only cookies
-- Transactions, budgets, goals, reports, notifications, and email alerts
-- Separate Netlify and Render deployments
+Full-stack personal finance application with a React frontend and Express/MongoDB backend.
 
 ## Project structure
 
 ```text
 Fin/
-├── frontend/       React application
+├── frontend/       React + Vite application
 ├── backend/        Express API
-├── netlify.toml    Netlify frontend configuration
-└── render.yaml     Render backend Blueprint
+└── render.yaml     Two-service Render Blueprint
 ```
 
 ## Local development
@@ -28,57 +21,63 @@ Requirements:
 ```powershell
 npm install
 Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env
 npm run dev
 ```
 
-Set `MONGODB_URI` and `JWT_ACCESS_SECRET` in `backend/.env`. The frontend uses the local `/api` proxy and does not need `VITE_API_URL`.
+Set `MONGODB_URI` and `JWT_ACCESS_SECRET` in `backend/.env`. The frontend uses the Vite proxy to `http://127.0.0.1:4000`.
 
-## Validation
+## Validate
 
 ```powershell
 npm run lint
 npm run build
 ```
 
-## Deploy backend on Render
+## Deploy both services on Render
 
-1. Push this repository to GitHub.
+1. Push the repository to GitHub.
 2. Open Render Dashboard → **Blueprints**.
-3. Select the repository and use [`render.yaml`](./render.yaml).
-4. Enter:
-   - `MONGODB_URI`: MongoDB Atlas connection string
-   - `WEB_ORIGINS`: exact Netlify URL
-   - `APP_BASE_URL`: exact Netlify URL
-   - SMTP variables if email is required
-5. Deploy and verify:
+3. Select `AnshulKumar72/finova`.
+4. Render reads [`render.yaml`](./render.yaml) and creates:
+   - `finova-api`: backend Web Service
+   - `finova-web`: frontend Static Site
+5. Enter the required secret values in the Blueprint form:
+   - `MONGODB_URI`
+   - `SMTP_USER`
+   - `SMTP_PASS`
+   - `SMTP_FROM`
+6. Apply the Blueprint and wait for both services to finish.
+
+The frontend build receives `VITE_API_URL=https://finova-api.onrender.com`. The backend accepts requests from `https://finova-web.onrender.com`.
+
+## Verify
+
+Open:
 
 ```text
-https://YOUR-RENDER-SERVICE.onrender.com/api/health
+https://finova-api.onrender.com/api/health
 ```
 
-The expected database status is `connected`.
+The response should contain:
 
-## Deploy frontend on Netlify
+```json
+{
+  "ok": true,
+  "database": "connected"
+}
+```
 
-1. Open Netlify → **Add new site** → **Import an existing project**.
-2. Select the GitHub repository.
-3. Use:
+Then open:
 
 ```text
-Base directory: blank
-Build command: npm --prefix frontend run build
-Publish directory: frontend/dist
+https://finova-web.onrender.com
 ```
 
-4. Deploy. [`netlify.toml`](./netlify.toml) proxies `/api/*` to the Render service and handles React routes.
-5. Copy the Netlify URL and add it to Render's `WEB_ORIGINS` and `APP_BASE_URL`.
-
-No frontend environment variable is required for this deployment.
+Register an account, add a transaction, reload the page, and verify that the session remains active.
 
 ## Security
 
 - Never commit `backend/.env` or `frontend/.env`.
-- Rotate any credentials that have been shared publicly.
-- Use a unique JWT secret of at least 32 characters.
-- Keep SMTP credentials only in Render environment variables.
+- Rotate credentials that were shared publicly.
+- Keep MongoDB and SMTP credentials in Render environment variables.
+- Use a unique `JWT_ACCESS_SECRET` of at least 32 characters.
