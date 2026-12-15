@@ -8,7 +8,9 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
-    "build": "npm --prefix frontend run build && npm --prefix backend run build",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
     "lint": "npm --prefix frontend run lint && npm --prefix backend run lint",
     "start": "npm --prefix backend start"
   },
