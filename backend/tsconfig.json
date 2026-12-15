@@ -3,8 +3,8 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "rootDir": "./server",
-    "outDir": "./dist-server",
+    "rootDir": "./src",
+    "outDir": "./dist",
     "types": ["node"],
     "strict": true,
     "esModuleInterop": true,
@@ -12,5 +12,5 @@
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["server/**/*.ts"]
+  "include": ["src/**/*.ts"]
 }

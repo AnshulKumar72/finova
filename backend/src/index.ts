@@ -596,7 +596,6 @@
 
 import 'dotenv/config'
 import crypto from 'node:crypto'
-import path from 'node:path'
 import bcrypt from 'bcryptjs'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
@@ -645,8 +644,6 @@ app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false)
 app.use(helmet())
 
 const defaultOrigins = [
-  'https://finovaaaaaa.netlify.app',
-  'https://finovaiii.netlify.app',
   'http://localhost:5173',
 ]
 
@@ -1929,27 +1926,6 @@ app.post('/api/reports/test-email', authRequired, asyncRoute(async (req, res) =>
 
   res.json({ ok: true })
 }))
-
-// FRONTEND STATIC FILES
-if (process.env.NODE_ENV === 'production') {
-  app.use(
-    express.static(
-      path.resolve(process.cwd(), 'dist'),
-      { index: false },
-    ),
-  )
-
-  app.get('/{*path}', (req, res, next) => {
-    if (req.path.startsWith('/api/')) {
-      next()
-      return
-    }
-
-    res.sendFile(
-      path.resolve(process.cwd(), 'dist', 'index.html'),
-    )
-  })
-}
 
 // 404 HANDLER
 app.use((req, res) => {
