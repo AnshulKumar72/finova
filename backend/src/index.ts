@@ -596,6 +596,8 @@
 
 import 'dotenv/config'
 import crypto from 'node:crypto'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import bcrypt from 'bcryptjs'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
@@ -632,7 +634,7 @@ const refreshTtl = 30 * 24 * 60 * 60 * 1000
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'strict' as const,
+  sameSite: process.env.NODE_ENV === 'production' ? 'lax' as const : 'strict' as const,
   path: '/',
 }
 
@@ -1926,6 +1928,25 @@ app.post('/api/reports/test-email', authRequired, asyncRoute(async (req, res) =>
 
   res.json({ ok: true })
 }))
+
+// FRONTEND STATIC FILES
+if (process.env.NODE_ENV === 'production') {
+  const frontendDist = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../frontend/dist',
+  )
+
+  app.use(express.static(frontendDist, { index: false }))
+
+  app.get('/{*path}', (req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+      next()
+      return
+    }
+
+    res.sendFile(path.join(frontendDist, 'index.html'))
+  })
+}
 
 // 404 HANDLER
 app.use((req, res) => {

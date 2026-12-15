@@ -8,7 +8,7 @@ Full-stack personal finance application with a React frontend and Express/MongoD
 Fin/
 ├── frontend/       React + Vite application
 ├── backend/        Express API
-└── render.yaml     Two-service Render Blueprint
+└── render.yaml     Single-service Render Blueprint
 ```
 
 ## Local development
@@ -33,29 +33,27 @@ npm run lint
 npm run build
 ```
 
-## Deploy both services on Render
+## Deploy the complete app on Render
 
 1. Push the repository to GitHub.
 2. Open Render Dashboard → **Blueprints**.
 3. Select `AnshulKumar72/finova`.
-4. Render reads [`render.yaml`](./render.yaml) and creates:
-   - `finova-api`: backend Web Service
-   - `finova-web`: frontend Static Site
-5. Enter the required secret values in the Blueprint form:
+4. Render reads [`render.yaml`](./render.yaml) and creates one Web Service named `finova`.
+5. Enter:
    - `MONGODB_URI`
    - `SMTP_USER`
    - `SMTP_PASS`
    - `SMTP_FROM`
-6. Apply the Blueprint and wait for both services to finish.
+6. Apply the Blueprint.
 
-The frontend build receives `VITE_API_URL=https://finova-api.onrender.com`. The backend accepts requests from `https://finova-web.onrender.com`.
+The Render build runs both frontend and backend builds. The backend serves `frontend/dist`, and the browser calls the same-origin `/api` routes.
 
 ## Verify
 
 Open:
 
 ```text
-https://finova-api.onrender.com/api/health
+https://finova.onrender.com/api/health
 ```
 
 The response should contain:
@@ -70,7 +68,7 @@ The response should contain:
 Then open:
 
 ```text
-https://finova-web.onrender.com
+https://finova.onrender.com
 ```
 
 Register an account, add a transaction, reload the page, and verify that the session remains active.
