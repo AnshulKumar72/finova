@@ -56,6 +56,23 @@ npm run build
 
 Publish `frontend/dist`. Set `VITE_API_URL` to the public backend origin, without `/api`.
 
+### Netlify
+
+1. Open Netlify Dashboard → **Add new site** → **Import an existing project**.
+2. Connect the GitHub repository `AnshulKumar72/finova`.
+3. Configure:
+   - Base directory: `frontend`
+   - Build command: `npm run build`
+   - Publish directory: `dist`
+   - Node version: `20.19` or newer
+4. Add the production environment variable:
+   - `VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com`
+5. Deploy the site. The included `frontend/netlify.toml` provides SPA fallback routing.
+6. Copy the generated Netlify URL, for example `https://finova-app.netlify.app`.
+7. Update the Render environment variable `WEB_ORIGINS` to the exact Netlify URL and redeploy Render.
+
+Do not add `/api` to `VITE_API_URL`. The frontend adds `/api` automatically.
+
 ### Cloudflare Pages
 
 1. Push the repository to GitHub.
