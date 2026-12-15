@@ -65,13 +65,12 @@ Publish `frontend/dist`. Set `VITE_API_URL` to the public backend origin, withou
    - Build command: `npm run build`
    - Publish directory: `dist`
    - Node version: `20.19` or newer
-4. Add the production environment variable:
-   - `VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com`
-5. Deploy the site. The included `frontend/netlify.toml` provides SPA fallback routing.
+4. Do not add `VITE_API_URL` for the Netlify deployment. The included `netlify.toml` proxies `/api/*` to the Render backend.
+5. Deploy the site. The included `netlify.toml` provides API proxying and SPA fallback routing.
 6. Copy the generated Netlify URL, for example `https://finova-app.netlify.app`.
-7. Update the Render environment variable `WEB_ORIGINS` to the exact Netlify URL and redeploy Render.
+7. Update the Render environment variable `WEB_ORIGINS` to the exact Netlify URL and redeploy Render. This remains useful for direct API access and health checks.
 
-Do not add `/api` to `VITE_API_URL`. The frontend adds `/api` automatically.
+If the Render service URL changes, update the `/api/*` proxy target in `netlify.toml`. The frontend adds `/api` automatically.
 
 ### Cloudflare Pages
 
