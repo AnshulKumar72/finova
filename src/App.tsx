@@ -1110,6 +1110,23 @@ const API_BASE_URL = (
   (import.meta.env.MODE === 'production' ? 'https://finova-tio2.onrender.com' : '')
 ).replace(/\/$/, '')
 
+let refreshRequest: Promise<boolean> | null = null
+
+const refreshSession = () => {
+  if (!refreshRequest) {
+    refreshRequest = fetch(`${API_BASE_URL}/api/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then((response) => response.ok)
+      .finally(() => {
+        refreshRequest = null
+      })
+  }
+
+  return refreshRequest
+}
+
 async function apiRequest<T>(path: string, init: RequestInit = {}, canRefresh = true): Promise<T> {
   const response = await fetch(`${API_BASE_URL}/api${path}`, {
     ...init,
@@ -1117,8 +1134,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}, canRefresh = 
     headers: { 'Content-Type': 'application/json', ...init.headers },
   })
   if (response.status === 401 && canRefresh && path !== '/auth/login' && path !== '/auth/register' && path !== '/auth/refresh') {
-    const refreshed = await fetch(`${API_BASE_URL}/api/auth/refresh`, { method: 'POST', credentials: 'include' })
-    if (refreshed.ok) return apiRequest<T>(path, init, false)
+    if (await refreshSession()) return apiRequest<T>(path, init, false)
   }
   const payload = await response.json().catch(() => ({})) as { error?: string; details?: string[] } & T
   if (!response.ok) throw new Error([payload.error, ...(payload.details ?? [])].filter(Boolean).join(' '))
