@@ -17,7 +17,8 @@ Edit `.env` before first start:
   `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`
 - Set `MONGODB_URI` to your MongoDB connection string.
 - For actual email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and a verified `SMTP_FROM`. These credentials are server-only.
-- Set `WEB_ORIGINS` to the exact browser origins you use.
+- Set `WEB_ORIGINS` to the exact browser origins you use. The defaults in `.env.example` include the production Netlify origin and local Vite origin.
+- Set `VITE_API_URL` only when the frontend should call a remote API directly. Leave it empty for local development to use the Vite `/api` proxy.
 
 Then run:
 
@@ -35,7 +36,16 @@ $env:NODE_ENV = "production"
 npm start
 ```
 
-Production requires `JWT_ACCESS_SECRET`, `MONGODB_URI`, and an appropriate `WEB_ORIGINS` configuration. The Express server serves the built frontend and API. Put it behind HTTPS and a reverse proxy; set `API_HOST=0.0.0.0` only when the deployment needs network binding, and firewall the API appropriately.
+For the Netlify + Render deployment, set these Render environment variables:
+
+- `NODE_ENV=production`
+- `JWT_ACCESS_SECRET` (at least 32 characters), `MONGODB_URI`, and `WEB_ORIGINS=https://finovaiii.netlify.app,http://localhost:5173`
+- `APP_BASE_URL=https://finovaiii.netlify.app` for password-reset links
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` if email delivery is needed
+
+Render supplies `PORT`; the API binds to `0.0.0.0`. Use `npm run build` as the build command and `npm start` as the start command. The API connects to MongoDB before listening and `/api/health` reports database connectivity. Set `VITE_API_URL=https://finova-tio2.onrender.com` in Netlify's build environment, then build with `npm run build` and publish `dist`. Do not add `/api` to `VITE_API_URL`.
+
+Authentication cookies are HTTP-only and use `SameSite=None; Secure` in production for cross-site Netlify-to-Render requests. The browser API client sends credentials on every request. Use HTTPS for both deployments.
 
 ## Account and mail behavior
 

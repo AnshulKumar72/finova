@@ -633,8 +633,8 @@ const refreshTtl = 30 * 24 * 60 * 60 * 1000
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict' as const,
-  path: '/api',
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'strict' as const,
+  path: '/',
 }
 
 const app = express()
@@ -645,10 +645,8 @@ app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false)
 app.use(helmet())
 
 const defaultOrigins = [
+  'https://finovaiii.netlify.app',
   'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  'http://localhost:5174',
-  'http://127.0.0.1:5174',
 ]
 
 const allowedOrigins = new Set(
@@ -660,24 +658,19 @@ const allowedOrigins = new Set(
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.has(origin)) {
-      callback(null, true)
-      return
-    }
-
-    callback(new Error('Origin is not allowed by CORS.'))
+    callback(null, Boolean(origin && allowedOrigins.has(origin)))
   },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204,
 }))
-
-app.use(express.json({ limit: '100kb' }))
-app.use(cookieParser())
 
 // Allow explicitly configured frontend origins and same-origin requests.
 app.use((req, res, next) => {
   const origin = req.get('origin')
 
-  if (origin && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+  if (origin) {
     let isSameOrigin = false
 
     try {
@@ -696,6 +689,9 @@ app.use((req, res, next) => {
 
   next()
 })
+
+app.use(express.json({ limit: '100kb' }))
+app.use(cookieParser())
 
 app.use(
   '/api/auth',

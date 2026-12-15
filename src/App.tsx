@@ -1106,7 +1106,8 @@ type ApiBudget = Omit<Budget, 'id'> & { _id: string; spentPaise?: number }
 type ApiNotice = Omit<Notice, 'id' | 'date'> & { _id: string; createdAt: string }
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || 'https://finova-tio2.onrender.com'
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.MODE === 'production' ? 'https://finova-tio2.onrender.com' : '')
 ).replace(/\/$/, '')
 
 async function apiRequest<T>(path: string, init: RequestInit = {}, canRefresh = true): Promise<T> {
