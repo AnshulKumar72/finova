@@ -72,6 +72,17 @@ Publish `frontend/dist`. Set `VITE_API_URL` to the public backend origin, withou
 
 Cloudflare Pages must use HTTPS and the URL must not end with `/api`.
 
+### Cloudflare Workers
+
+If the Cloudflare setup screen displays **Configure your Worker project**, use the included [`frontend/wrangler.jsonc`](./frontend/wrangler.jsonc) and configure:
+
+- Root directory: `frontend`
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+- Build output directory: `dist`
+
+Do not run `npx wrangler deploy` from the repository root. The root is a workspace containing both frontend and backend, so Wrangler cannot detect a single application there.
+
 ### Backend
 
 Deploy the `backend` directory to Render or another Node.js host:
