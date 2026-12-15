@@ -1019,7 +1019,7 @@
 ///===========================================
 
 
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import {
   ArrowDownLeft, ArrowDownToLine, ArrowUpRight, BarChart3, Bell, CalendarDays, Check,
@@ -1137,7 +1137,24 @@ async function apiRequest<T>(path: string, init: RequestInit = {}, canRefresh = 
     if (await refreshSession()) return apiRequest<T>(path, init, false)
   }
   const payload = await response.json().catch(() => ({})) as { error?: string; details?: string[] } & T
-  if (!response.ok) throw new Error([payload.error, ...(payload.details ?? [])].filter(Boolean).join(' '))
+  if (!response.ok) {
+    if (response.status === 429) {
+      throw new Error('Too many attempts. Please wait before trying again.')
+    }
+    if (response.status === 409 && path === '/auth/register') {
+      throw new Error('An account with this email already exists.')
+    }
+    if (
+      response.status === 401 &&
+      path !== '/auth/login' &&
+      path !== '/auth/register' &&
+      path !== '/auth/forgot-password' &&
+      path !== '/auth/reset-password'
+    ) {
+      throw new Error('Authentication required. Please log in again.')
+    }
+    throw new Error([payload.error, ...(payload.details ?? [])].filter(Boolean).join(' '))
+  }
   return payload
 }
 
@@ -1259,6 +1276,8 @@ function App() {
   const [authMode, setAuthMode] = useState<AuthMode>(new URLSearchParams(window.location.search).has('reset') ? 'reset' : 'login')
   const [authError, setAuthError] = useState('')
   const [authMessage, setAuthMessage] = useState('')
+  const [authSubmitting, setAuthSubmitting] = useState(false)
+  const authSubmitInFlight = useRef(false)
   const [mailConfigured, setMailConfigured] = useState(false)
   const [transactions, setTransactions] = useState<Transaction[]>(() => readLocal(dataKeys.transactions, getDemoTransactions()))
   const [budgets, setBudgets] = useState<Budget[]>(() => readLocal(dataKeys.budgets, demoBudgets))
@@ -1397,10 +1416,13 @@ function App() {
 
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (authSubmitInFlight.current) return
+    authSubmitInFlight.current = true
+    setAuthSubmitting(true)
     setAuthError(''); setAuthMessage('')
-    const form = new FormData(event.currentTarget)
-    const common = { email: String(form.get('email') ?? '').trim(), password: String(form.get('password') ?? '') }
     try {
+      const form = new FormData(event.currentTarget)
+      const common = { email: String(form.get('email') ?? '').trim(), password: String(form.get('password') ?? '') }
       if (authMode === 'login') {
         await apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(common) }, false)
         await loadAccount()
@@ -1419,6 +1441,9 @@ function App() {
       }
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Unable to complete sign-in.')
+    } finally {
+      authSubmitInFlight.current = false
+      setAuthSubmitting(false)
     }
   }
   const signOut = async () => {
@@ -2003,7 +2028,7 @@ function App() {
         {authMode === 'reset' && <label>Confirm password<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} placeholder="Repeat new password" required /></label>}
         {authError && <p className="auth-error" role="alert">{authError}</p>}
         {authMessage && <p className="auth-success" role="status">{authMessage}</p>}
-        <button className="primary-button auth-submit" type="submit">{authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset link' : authMode === 'reset' ? 'Update password' : 'Sign in securely'}</button>
+        <button className="primary-button auth-submit" type="submit" disabled={authSubmitting}>{authSubmitting ? 'Please wait…' : authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset link' : authMode === 'reset' ? 'Update password' : 'Sign in securely'}</button>
       </form>
       <div className="auth-links">
         {authMode === 'login' && <><button onClick={() => { setAuthMode('forgot'); setAuthError(''); setAuthMessage('') }}>Forgot password?</button><span>New to Finova? <button onClick={() => { setAuthMode('register'); setAuthError(''); setAuthMessage('') }}>Create account</button></span></>}

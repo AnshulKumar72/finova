@@ -693,15 +693,20 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '100kb' }))
 app.use(cookieParser())
 
-app.use(
-  '/api/auth',
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 30,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-  }),
-)
+const createRateLimiter = (limit: number) => rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    error: 'Too many attempts. Please wait before trying again.',
+  },
+})
+
+app.use('/api', createRateLimiter(600))
+
+const registrationRateLimit = createRateLimiter(10)
+const loginRateLimit = createRateLimiter(10)
 
 type AuthRequest = express.Request & {
   userId?: Types.ObjectId
@@ -926,7 +931,7 @@ app.get('/api/health', (_req, res) => {
 })
 
 // REGISTER
-app.post('/api/auth/register', asyncRoute(async (req, res) => {
+app.post('/api/auth/register', registrationRateLimit, asyncRoute(async (req, res) => {
   const data = parse(
     z.object({
       fullName: z.string().trim().min(2).max(100),
@@ -960,7 +965,7 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
 }))
 
 // LOGIN
-app.post('/api/auth/login', asyncRoute(async (req, res) => {
+app.post('/api/auth/login', loginRateLimit, asyncRoute(async (req, res) => {
   const data = parse(
     z.object({
       email: z.string().trim().email().max(254)
