@@ -2,50 +2,124 @@
 
 Personal finance dashboard for tracking INR income, expenses, budgets, goals, and reports.
 
+The repository is split into independently deployable packages:
+
+- [`frontend/`](./frontend) - React + Vite browser application.
+- [`backend/`](./backend) - Express + MongoDB API.
+
 ## Run locally
 
 Requirements: Node.js 20.19+ and MongoDB 7+ (local or hosted).
 
 ```powershell
 npm install
-Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
 ```
 
-Edit `.env` before first start:
+Edit `backend/.env` before first start:
 
 - Set `JWT_ACCESS_SECRET` to a new random value of at least 32 characters. PowerShell can generate one with:
   `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`
 - Set `MONGODB_URI` to your MongoDB connection string.
-- For actual email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and a verified `SMTP_FROM`. These credentials are server-only.
-- Set `WEB_ORIGINS` to the exact browser origins you use. The defaults in `.env.example` include the production Netlify origin and local Vite origin.
-- Set `VITE_API_URL` only when the frontend should call a remote API directly. Leave it empty for local development to use the Vite `/api` proxy.
+- Set `WEB_ORIGINS` to the exact browser origins you use.
+- For actual email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and a verified `SMTP_FROM`.
 
-Then run:
+Leave `frontend/.env`'s `VITE_API_URL` empty for local development. The Vite server proxies `/api` to the API on port 4000.
 
 ```powershell
 npm run dev
 ```
 
-The Vite frontend is served on port 5173 and proxies `/api` to the Express API on port 4000. The API connects to MongoDB at startup. In development only, if no `JWT_ACCESS_SECRET` is present, the API generates an ephemeral secret; all sessions expire when that process restarts. Configure a persistent secret for normal use.
+The API connects to MongoDB at startup. In development only, if no `JWT_ACCESS_SECRET` is present, the API generates an ephemeral secret; all sessions expire when that process restarts. Configure a persistent secret for normal use.
 
-## Production
+## Build and validate
 
 ```powershell
+npm run lint
 npm run build
-$env:NODE_ENV = "production"
+```
+
+The frontend build is written to `frontend/dist`; the backend build is written to `backend/dist`.
+
+## Deploy separately
+
+### Frontend
+
+Deploy the `frontend` directory to Netlify or another static host:
+
+```powershell
+cd frontend
+npm install
+npm run build
+```
+
+Publish `frontend/dist`. Set `VITE_API_URL` to the public backend origin, without `/api`.
+
+### Cloudflare Pages
+
+1. Push the repository to GitHub.
+2. Open Cloudflare Dashboard → **Workers & Pages** → **Create application** → **Pages** → **Connect to Git**.
+3. Select the repository and configure:
+   - Framework preset: **Vite**
+   - Root directory: `frontend`
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Node.js version: `20.19` or newer
+4. Add the production environment variable:
+   - `VITE_API_URL=https://YOUR-SERVICE.onrender.com`
+5. Deploy. The included `frontend/public/_redirects` file provides SPA fallback behavior.
+
+Cloudflare Pages must use HTTPS and the URL must not end with `/api`.
+
+### Backend
+
+Deploy the `backend` directory to Render or another Node.js host:
+
+```powershell
+cd backend
+npm install
+npm run build
 npm start
 ```
 
-For the Netlify + Render deployment, set these Render environment variables:
+Set these backend environment variables:
 
 - `NODE_ENV=production`
-- `JWT_ACCESS_SECRET` (at least 32 characters), `MONGODB_URI`, and `WEB_ORIGINS=https://finovaaaaaa.netlify.app,https://finovaiii.netlify.app,http://localhost:5173`
-- `APP_BASE_URL=https://finovaaaaaa.netlify.app` for password-reset links
+- `JWT_ACCESS_SECRET` (at least 32 characters)
+- `MONGODB_URI`
+- `WEB_ORIGINS` with the exact frontend origin(s)
+- `APP_BASE_URL` with the public frontend origin for password-reset links
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` if email delivery is needed
 
-Render supplies `PORT`; the API binds to `0.0.0.0`. Use `npm run build` as the build command and `npm start` as the start command. The API connects to MongoDB before listening and `/api/health` reports database connectivity. Set `VITE_API_URL=https://finova-tio2.onrender.com` in Netlify's build environment, then build with `npm run build` and publish `dist`. Do not add `/api` to `VITE_API_URL`.
+### Render
 
-Authentication cookies are HTTP-only and use `SameSite=None; Secure` in production for cross-site Netlify-to-Render requests. The browser API client sends credentials on every request. Use HTTPS for both deployments.
+1. Push the repository to GitHub.
+2. Open Render Dashboard → **New** → **Web Service** and connect the repository.
+3. Configure:
+   - Runtime: **Node**
+   - Root directory: `backend`
+   - Build command: `npm install && npm run build`
+   - Start command: `npm start`
+   - Health check path: `/api/health`
+   - Instance: any plan that remains running; the scheduled email worker does not run while the service sleeps
+4. Add the environment variables listed above. Set `WEB_ORIGINS` to the exact Cloudflare Pages URL, for example:
+   `https://finova.pages.dev`
+5. Deploy and verify `https://YOUR-SERVICE.onrender.com/api/health` returns `200` with `"database":"connected"`.
+
+For MongoDB, create a database in MongoDB Atlas and use its connection string as `MONGODB_URI`. Allow Render's outbound network in Atlas, or use Atlas's supported network-access option for the deployment.
+
+### Final connection check
+
+1. Open the Cloudflare Pages URL.
+2. Register a new account.
+3. Confirm the browser receives `finova_access` and `finova_refresh` cookies from the Render domain.
+4. Confirm data is saved and reload keeps the session.
+5. If login fails, verify `VITE_API_URL`, `WEB_ORIGINS`, HTTPS on both sites, and that the Render service is healthy.
+
+The host supplies `PORT`; the API binds to `0.0.0.0`. `/api/health` reports database connectivity.
+
+Authentication cookies are HTTP-only and use `SameSite=None; Secure` in production for cross-site frontend-to-backend requests. Use HTTPS for both deployments.
 
 ## Account and mail behavior
 
@@ -58,9 +132,3 @@ Authentication cookies are HTTP-only and use `SameSite=None; Secure` in producti
 - Password reset links require SMTP and expire after 30 minutes.
 - Demo mode is kept separate from server-backed accounts and stores its sample records in the current browser.
 
-## Validation
-
-```powershell
-npm run lint
-npm run build
-```
