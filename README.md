@@ -39,8 +39,8 @@ npm start
 For the Netlify + Render deployment, set these Render environment variables:
 
 - `NODE_ENV=production`
-- `JWT_ACCESS_SECRET` (at least 32 characters), `MONGODB_URI`, and `WEB_ORIGINS=https://finovaiii.netlify.app,http://localhost:5173`
-- `APP_BASE_URL=https://finovaiii.netlify.app` for password-reset links
+- `JWT_ACCESS_SECRET` (at least 32 characters), `MONGODB_URI`, and `WEB_ORIGINS=https://finovaaaaaa.netlify.app,https://finovaiii.netlify.app,http://localhost:5173`
+- `APP_BASE_URL=https://finovaaaaaa.netlify.app` for password-reset links
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` if email delivery is needed
 
 Render supplies `PORT`; the API binds to `0.0.0.0`. Use `npm run build` as the build command and `npm start` as the start command. The API connects to MongoDB before listening and `/api/health` reports database connectivity. Set `VITE_API_URL=https://finova-tio2.onrender.com` in Netlify's build environment, then build with `npm run build` and publish `dist`. Do not add `/api` to `VITE_API_URL`.

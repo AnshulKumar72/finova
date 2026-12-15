@@ -645,13 +645,13 @@ app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false)
 app.use(helmet())
 
 const defaultOrigins = [
+  'https://finovaaaaaa.netlify.app',
   'https://finovaiii.netlify.app',
   'http://localhost:5173',
 ]
 
 const allowedOrigins = new Set(
-  (process.env.WEB_ORIGINS || defaultOrigins.join(','))
-    .split(',')
+  [...defaultOrigins, ...(process.env.WEB_ORIGINS || '').split(',')]
     .map((item) => item.trim())
     .filter(Boolean),
 )
